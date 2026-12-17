@@ -1,0 +1,404 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MedCore National Health</title>
+<meta name="claude:search" content="MedCore National Health, a digital patient case-taking demo for Ayurveda, Yoga and Naturopathy, Unani, Siddha and Homeopathy. Switch between doctor, triage, admin and patient roles, register patients with ABHA validation, write case sheets with herb-drug safety alerts, verify prescription hashes and view caseload analytics. Clinical EHR dashboard prototype.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky top bar with role switcher, horizontal tab strip, one working view below; sample data pre-loaded. */
+:root{
+  --bg:#f3f6f4; --surface:#ffffff; --surface2:#e9efec; --fg:#14201b; --muted:#5a6b63; --line:#d3ddd8;
+  --accent:#1f6b4f; --accent-fg:#ffffff; --accent-soft:#d9eee4;
+  --saffron:#c9740b; --saffron-soft:#fbead2;
+  --ok:#1f7a45; --ok-soft:#d8f0e1; --warn:#9a6200; --warn-soft:#fdeccb; --bad:#b3261e; --bad-soft:#fbdcd9;
+  --font-display:"Space Grotesk",system-ui,sans-serif; --font-body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1714; --surface:#17211d; --surface2:#1f2c27; --fg:#e6efea; --muted:#93a69c; --line:#2b3b34;
+  --accent:#58c496; --accent-fg:#06180f; --accent-soft:#1c3a2d; --saffron:#f0a24a; --saffron-soft:#3a2a10;
+  --ok:#6fd49a; --ok-soft:#173a26; --warn:#f2b84b; --warn-soft:#3b2d0c; --bad:#ff8a80; --bad-soft:#40201d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1714; --surface:#17211d; --surface2:#1f2c27; --fg:#e6efea; --muted:#93a69c; --line:#2b3b34;
+  --accent:#58c496; --accent-fg:#06180f; --accent-soft:#1c3a2d; --saffron:#f0a24a; --saffron-soft:#3a2a10;
+  --ok:#6fd49a; --ok-soft:#173a26; --warn:#f2b84b; --warn-soft:#3b2d0c; --bad:#ff8a80; --bad-soft:#40201d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:22px} h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px;margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-family:var(--font-display);font-weight:700}
+.brand b{font-family:var(--font-display);font-size:17px;display:block;line-height:1.1}
+.brand small{color:var(--muted);font-size:11.5px}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.who select{width:auto;max-width:100%}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-top:10px}
+nav.tabs button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);white-space:nowrap;font-weight:500}
+nav.tabs button[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+main{padding-top:20px;display:grid;gap:18px}
+.demo{background:var(--saffron-soft);color:var(--fg);border-radius:8px;padding:8px 12px;font-size:12.5px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:9px 14px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.stat b{font-family:var(--font-display);font-size:30px;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12.5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--surface2);color:var(--fg)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.acc{background:var(--accent-soft);color:var(--accent)}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--surface);text-align:left;width:100%}
+button.item:hover{border-color:var(--accent)}
+.item .t{min-width:0}.item .t b{display:block}
+label{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;min-width:0}
+label.chk{display:flex;align-items:center;gap:8px;color:var(--fg)} label.chk input{width:auto}
+textarea{min-height:76px;resize:vertical}
+.alert{border-radius:10px;padding:10px 12px;border:1px solid}
+.alert.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--fg)} .alert.warn{background:var(--warn-soft);border-color:var(--warn)}
+.alert.ok{background:var(--ok-soft);border-color:var(--ok)}
+.alert b{display:block}
+pre{background:var(--surface2);border-radius:8px;padding:12px;overflow:auto;font-size:12px;margin:0;max-height:340px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all}
+.bars{display:grid;gap:8px}
+.bar-r{display:grid;grid-template-columns:minmax(90px,150px) 1fr 34px;gap:8px;align-items:center;font-size:12.5px}
+.bar-r i{display:block;height:12px;background:var(--accent);border-radius:3px;min-width:2px}
+.bar-r .tr{background:var(--surface2);border-radius:3px}
+.bar-r em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tw{overflow-x:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;z-index:20;max-width:90vw}
+.fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.full{grid-column:1/-1}
+.sec{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:12px}
+@media (prefers-reduced-motion:no-preference){.panel{animation:in .2s ease-out}@keyframes in{from{opacity:.4;transform:translateY(3px)}}}
+</style>
+
+<div class="wrap">
+<header class="top"><div class="bar">
+  <div class="brand"><div class="mark" aria-hidden="true">M</div><div><b>MedCore</b><small>National Health · AYUSH case-taking</small></div></div>
+  <div class="who"><label class="small" for="role" style="display:flex;grid:none;flex-direction:row;align-items:center;gap:6px">Signed in as
+    <select id="role"></select></label></div>
+</div><nav class="tabs" id="tabs" aria-label="Sections"></nav></header>
+<main id="view"></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- reference data ---------- */
+const DISC={AYU:"Ayurveda",YOG:"Yoga & Naturopathy",UNA:"Unani",SID:"Siddha",HOM:"Homeopathy"};
+const USERS={
+ doc_ayu:{name:"Dr. Rajesh Sharma",role:"DOCTOR",disc:"AYU",label:"Doctor · Ayurveda",clinic:"Central Ayurveda Research Institute, New Delhi",reg:"AYU-DEL-28491"},
+ doc_una:{name:"Dr. Fatima Zahra",role:"DOCTOR",disc:"UNA",label:"Doctor · Unani",clinic:"Unani Medicine Institute, Bengaluru",reg:"UNA-KAR-19402"},
+ doc_sid:{name:"Dr. S. Murugesan",role:"DOCTOR",disc:"SID",label:"Doctor · Siddha",clinic:"Siddha Institute, Chennai",reg:"SID-TN-33108"},
+ doc_hom:{name:"Dr. Anita Roy",role:"DOCTOR",disc:"HOM",label:"Doctor · Homeopathy",clinic:"Homoeopathy Institute, Kolkata",reg:"HOM-WB-41805"},
+ doc_yog:{name:"Dr. Vikramaditya Joshi",role:"DOCTOR",disc:"YOG",label:"Doctor · Yoga & Naturopathy",clinic:"Yoga Institute, New Delhi",reg:"YOG-DEL-10294"},
+ staff:{name:"Sunita Devi",role:"STAFF",label:"Triage staff",clinic:"OPD Triage & Registration"},
+ admin:{name:"Dr. Arvind Mehta",role:"ADMIN",label:"Ministry admin (aggregate only)",clinic:"Directorate of AYUSH"},
+ patient:{name:"Ramesh Kumar Verma",role:"PATIENT",label:"Patient",patientId:"P1"}
+};
+const TABS={
+ DOCTOR:[["dash","Dashboard"],["patients","Patients"],["new-case","New case sheet"],["follow","Follow-ups"],["verify","Verify prescription"]],
+ STAFF:[["dash","Dashboard"],["patients","Patients"],["new-patient","Register patient"],["follow","Follow-ups"],["verify","Verify prescription"]],
+ ADMIN:[["analytics","Analytics"],["audit","Audit log"],["verify","Verify prescription"]],
+ PATIENT:[["portal","My records"],["verify","Verify prescription"]]
+};
+// Illustrative sample subset. The app seeds a representative set; the full national dictionary is loaded by bulk ingestion.
+const DX=[
+ ["AYU","Amlapitta","Acid dyspepsia (hyperacidity)","TM2-AYU-01"],["AYU","Sandhigata Vata","Osteoarthritis, joint degeneration","TM2-AYU-02"],
+ ["AYU","Madhumeha","Diabetes mellitus pattern","TM2-AYU-03"],["AYU","Shiroroga","Headache disorders","TM2-AYU-04"],["AYU","Tamaka Shwasa","Asthma pattern","TM2-AYU-05"],
+ ["UNA","Zeequn Nafas","Bronchial asthma","TM2-UNA-01"],["UNA","Waja-ul-Mafasil","Joint pain","TM2-UNA-02"],["UNA","Suda","Headache, cephalalgia","TM2-UNA-03"],
+ ["SID","Vali Azhal Keel Vayu","Osteoarthritis pattern","TM2-SID-01"],["SID","Eraippu Noi","Asthma pattern","TM2-SID-02"],["SID","Mudhumai Neerizhivu","Diabetes pattern","TM2-SID-03"],
+ ["HOM","Migraine","Migraine headache","TM2-HOM-01"],["HOM","Allergic rhinitis","Allergic nasal inflammation","TM2-HOM-02"],["HOM","Eczema","Atopic skin eruptions","TM2-HOM-03"],
+ ["YOG","Katisoola","Low back pain","TM2-YOG-01"],["YOG","Manasika Roga","Stress and anxiety pattern","TM2-YOG-02"],["YOG","Sthaulya","Obesity pattern","TM2-YOG-03"]
+];
+const RULES=[
+ {herb:["ashwagandha"],drug:["sedative","clonazepam","alprazolam","diazepam","zolpidem","benzodiazepine"],sev:"HIGH",msg:"Ashwagandha can add to sedatives and benzodiazepines (excess drowsiness)."},
+ {herb:["ashwagandha"],drug:["levothyroxine","thyroxine"],sev:"MODERATE",msg:"Ashwagandha may raise thyroid hormone levels; monitor TSH."},
+ {herb:["guggulu","guggul"],drug:["warfarin","acenocoumarol","anticoagulant","clopidogrel","aspirin"],sev:"HIGH",msg:"Guggulu may alter anticoagulant effect and bleeding risk."},
+ {herb:["yashtimadhu","mulethi","licorice"],drug:["amlodipine","telmisartan","losartan","antihypertensive","furosemide"],sev:"HIGH",msg:"Yashtimadhu can raise blood pressure and lower potassium, opposing antihypertensives and diuretics."},
+ {herb:["gudmar","gymnema","vijaysar","karela"],drug:["metformin","glimepiride","insulin","gliclazide"],sev:"MODERATE",msg:"Anti-diabetic herbs can add to glucose-lowering drugs (hypoglycaemia risk)."}
+];
+const FIELDS={
+ AYU:[["Prakriti","Vata / Pitta / Kapha / dual"],["Vikriti","Dominant dosha imbalance"],["Nadi","Pulse (e.g. Vata-Pitta)"],["Agni","Sama / Vishama / Tikshna / Manda"],["Koshtha","Mridu / Madhyama / Krura"],["Jihva (Ama)","Coating, colour"]],
+ YOG:[["Panchamahabhuta balance","Dominant element"],["Shatkriya eligibility","Neti, dhauti, basti..."],["Asana / Pranayama plan","e.g. Vajrasana, Anulom Vilom"],["Hydro / Mud therapy","e.g. Mud pack abdomen"],["Mitahara (diet)","Sattvic, restrictions"]],
+ UNA:[["Mizaj (temperament)","Damvi / Safravi / Balghami / Saudavi"],["Akhlat (humours)","Dominant humour"],["Nabz (pulse)","Type and character"],["Aza (organs involved)","Organ system"],["Ilaj-bit-Tadbeer","Hijama, Dalk, Hammam..."]],
+ SID:[["Naadi","Vatham / Pitham / Kapham"],["Sparisam (touch)","Findings"],["Naa (tongue)","Findings"],["Niram (colour)","Skin, eyes"],["Mozhi (voice)","Findings"],["Vizhi (eyes)","Findings"],["Malam (stool)","Findings"],["Moothiram (urine)","Neerkuri / Neikuri"]],
+ HOM:[["Mental generals","Fears, disposition"],["Physical generals","Thermal, thirst, appetite"],["Particulars","Local symptoms"],["Modalities","Better / worse by"],["Miasm","Psora / Sycosis / Syphilis"],["Remedy & potency","e.g. Nux Vomica 30C, TDS"]]
+};
+const LANGS=["en-IN","hi-IN"];
+
+/* ---------- state ---------- */
+const KEY="ayush_web_v1";
+const rid=(p)=>p+Math.random().toString(36).slice(2,8).toUpperCase();
+const day=(n)=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+function seed(){
+ const P=(id,opd,name,phone,age,g,abha,allergies,cond)=>({id,opd,name,phone,age,gender:g,abha,abhaStatus:abha?"VERIFIED":"NONE",allergies,conditions:cond,consent:true,created:Date.now()-age*1e6});
+ const C=(id,pid,doc,disc,cc,dx,rx,vit,adv,date,extra)=>({id,pid,doc,disc,cc,dx,rx,vitals:vit,advice:adv,date,fields:extra||{},hash:"",status:"SYNCED"});
+ return{
+  patients:[
+   P("P1","OPD-2026-0001","Ramesh Kumar Verma","9811234567",52,"Male","91-4821-9034-1120","Sulfa drugs","Hypertension, Gastritis"),
+   P("P2","OPD-2026-0002","Meera Iyer","9840011122",34,"Female","91-7702-1188-4521","None","Migraine"),
+   P("P3","OPD-2026-0003","Abdul Rahman","9900112233",61,"Male","91-3345-9087-6612","Dust","Type 2 diabetes, joint pain"),
+   P("P4","OPD-2026-0004","Kavita Deshmukh","9822334455",45,"Female","","Shellfish","Hypothyroidism"),
+   P("P5","OPD-2026-0005","Sanjay Gupta","9810099887",29,"Male","91-5521-4410-7783","None","Low back pain")],
+  cases:[
+   C("CS-2026-0101","P1","doc_ayu","AYU","Burning in chest after meals for 3 weeks, sour belching","Amlapitta","Avipattikar Churna • 3g BD with warm water • 14 days\nKamadudha Rasa • 250mg BD with honey • 14 days",{bp:"138/88",pulse:72,weight:78,height:170},"Avoid spicy and fried foods. Warm water, early dinner.",day(-12),{"Prakriti":"Pitta-Kapha","Agni":"Tikshna","Koshtha":"Madhyama"}),
+   C("CS-2026-0102","P2","doc_hom","HOM","Throbbing right-sided headache with nausea, worse in sunlight","Migraine","Belladonna 30C • 3 pills TDS • 7 days",{bp:"116/74",pulse:78,weight:58,height:162},"Regular sleep. Avoid skipping meals.",day(-9),{"Modalities":"Worse light, noise; better dark room"}),
+   C("CS-2026-0103","P3","doc_una","UNA","Knee and ankle pain, worse in the morning, 2 months","Waja-ul-Mafasil","Habb-e-Azaraqi • 1 tab BD • 15 days\nRoghan-e-Surkh • local massage • 15 days",{bp:"130/84",pulse:80,weight:84,height:168},"Light walking. Avoid cold food.",day(-6),{"Mizaj (temperament)":"Balghami"}),
+   C("CS-2026-0104","P4","doc_ayu","AYU","Fatigue, low sleep quality, anxiety","Manasika Roga","Ashwagandha Churna • 3g HS with milk • 21 days",{bp:"110/70",pulse:68,weight:62,height:158},"Digital curfew after 9pm.",day(-3),{"Prakriti":"Vata-Pitta"}),
+   C("CS-2026-0105","P5","doc_yog","YOG","Lower back stiffness after long sitting, 6 weeks","Katisoola","Bhujangasana • 5 rounds daily\nMakarasana • 10 minutes",{bp:"118/76",pulse:70,weight:72,height:176},"Hourly posture breaks.",day(-2),{"Asana / Pranayama plan":"Bhujangasana, Makarasana, Anulom Vilom"})],
+  follow:[
+   {id:"F1",pid:"P1",caseId:"CS-2026-0101",due:day(2),goal:"Check acidity and BP response",done:false},
+   {id:"F2",pid:"P3",caseId:"CS-2026-0103",due:day(9),goal:"Review joint pain score",done:false},
+   {id:"F3",pid:"P5",caseId:"CS-2026-0105",due:day(-1),goal:"Posture review",done:false}],
+  audit:[],counter:5
+ };
+}
+let S; try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
+if(!S||!S.patients)S=seed();
+let cur=(function(){try{return localStorage.getItem(KEY+"_u")||"doc_ayu"}catch(e){return "doc_ayu"}})();
+if(!USERS[cur])cur="doc_ayu";
+let tab=null,selPid=null,formDisc=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+"_u",cur)}catch(e){}}
+const U=()=>USERS[cur];
+function log(action,res){S.audit.unshift({t:Date.now(),user:U().name,role:U().role,action,res});S.audit=S.audit.slice(0,200)}
+
+/* ---------- helpers ---------- */
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
+function fmtAbha(v){const d=String(v).replace(/\D/g,"").slice(0,14);const p=[d.slice(0,2),d.slice(2,6),d.slice(6,10),d.slice(10,14)].filter(Boolean);return p.join("-")}
+const abhaOk=(v)=>/^\d{2}-\d{4}-\d{4}-\d{4}$/.test(v);
+async function sha(s){
+ try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+ catch(e){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return ("00000000"+(h>>>0).toString(16)).repeat(8)}
+}
+const hashSrc=(c)=>[c.id,c.pid,c.doc,c.dx,c.rx,c.date,c.advice].join("|");
+const payload=(c)=>`AYUSH-VERIFY|${c.id}|${c.pid}|${c.doc}|HASH:${c.hash.slice(0,16).toUpperCase()}`;
+function bmi(w,h){w=+w;h=+h/100;return w&&h?(w/(h*h)).toFixed(1):""}
+function interactions(rx,patient,meds){
+ const text=(rx+" "+(meds||"")).toLowerCase(),out=[];
+ RULES.forEach(r=>{const h=r.herb.find(x=>text.includes(x)),d=r.drug.find(x=>text.includes(x));if(h&&d)out.push({sev:r.sev,msg:r.msg,pair:h+" + "+d})});
+ if(patient&&patient.allergies&&!/^none$/i.test(patient.allergies.trim())){
+  patient.allergies.split(/[,;]+/).map(a=>a.trim().toLowerCase()).filter(a=>a.length>2).forEach(a=>{if(text.includes(a))out.push({sev:"HIGH",msg:`Patient is allergic to "${a}", which appears in this prescription.`,pair:"allergy"})});
+ }
+ return out;
+}
+const sevChip=(s)=>`<span class="chip ${s==="HIGH"?"bad":"warn"}">${s}</span>`;
+const patOf=(id)=>S.patients.find(p=>p.id===id);
+async function ensureHashes(){for(const c of S.cases){if(!c.hash)c.hash=await sha(hashSrc(c))}save()}
+function visiblePatients(){const u=U();if(u.role==="PATIENT")return S.patients.filter(p=>p.id===u.patientId);if(u.role==="ADMIN")return[];return S.patients}
+function canClinical(){return U().role==="DOCTOR"||U().role==="PATIENT"}
+const age=(p)=>p.age;
+
+/* ---------- shell ---------- */
+function shell(){
+ const sel=$("#role");sel.innerHTML=Object.entries(USERS).map(([k,u])=>`<option value="${k}" ${k===cur?"selected":""}>${esc(u.label)}</option>`).join("");
+ const list=TABS[U().role];if(!list.some(t=>t[0]===tab))tab=list[0][0];
+ $("#tabs").innerHTML=list.map(t=>`<button data-t="${t[0]}" ${t[0]===tab?'aria-current="page"':""}>${t[1]}</button>`).join("");
+ render();
+}
+$("#role").addEventListener("change",e=>{cur=e.target.value;tab=null;selPid=null;log("Switched role","session");save();shell()});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;selPid=null;shell()});
+function render(){
+ const v=$("#view");const u=U();
+ const demo=`<div class="demo"><span><b>${esc(u.name)}</b> · ${esc(u.clinic||"Registered patient")}. Demo with sample data stored in this browser only.</span><button class="btn ghost sm" id="reset">Reset sample data</button></div>`;
+ const fn={dash,patients,"new-case":newCase,"new-patient":newPatient,follow,verify,analytics,audit:auditView,portal}[tab];
+ v.innerHTML=demo+'<div id="body"></div>';
+ $("#reset").onclick=()=>{S=seed();tab=null;selPid=null;ensureHashes().then(shell);toast("Sample data restored")};
+ fn($("#body"));
+}
+
+/* ---------- views ---------- */
+function dash(el){
+ const mine=U().role==="DOCTOR"?S.cases.filter(c=>c.doc===cur):S.cases;
+ const due=S.follow.filter(f=>!f.done&&f.due<=day(3));
+ const warn=S.cases.filter(c=>interactions(c.rx,patOf(c.pid)).length).length;
+ el.innerHTML=`<div class="grid g3">
+  <div class="panel stat"><b>${S.patients.length}</b><span>Registered patients</span></div>
+  <div class="panel stat"><b>${canClinical()?mine.length:"—"}</b><span>${canClinical()?(U().role==="DOCTOR"?"Case sheets you wrote":"Case sheets"):"Clinical notes hidden for triage staff"}</span></div>
+  <div class="panel stat"><b>${due.length}</b><span>Follow-ups due within 3 days</span></div></div>
+  <div class="grid g2">
+  <section class="panel"><div class="row spread"><h3>Recent patients</h3><button class="btn ghost sm" data-go="patients">All patients</button></div>
+   <div class="list" style="margin-top:10px">${S.patients.slice(0,4).map(p=>`<button class="item" data-p="${p.id}"><span class="t"><b>${esc(p.name)}</b><span class="muted small">${esc(p.opd)} · ${p.age}y ${esc(p.gender)}</span></span>${p.abhaStatus==="VERIFIED"?'<span class="chip ok">ABHA verified</span>':'<span class="chip">No ABHA</span>'}</button>`).join("")}</div></section>
+  <section class="panel"><h3>Follow-ups</h3><div class="list" style="margin-top:10px">${due.length?due.map(f=>fuRow(f)).join(""):'<p class="muted">Nothing due in the next 3 days.</p>'}</div></section></div>
+  ${U().role==="DOCTOR"?`<div class="panel row spread"><span><b>${warn}</b> saved prescription${warn===1?"":"s"} with a safety alert. Doctors see alerts live while writing.</span><button class="btn" data-go="new-case">Start a case sheet</button></div>`:""}`;
+ bindNav(el);
+}
+function fuRow(f){const p=patOf(f.pid);const late=f.due<day(0);return `<div class="item"><span class="t"><b>${esc(p?p.name:f.pid)}</b><span class="muted small">${esc(f.goal)}</span></span><span class="row"><span class="chip ${late?"bad":"acc"}">${late?"Overdue · ":""}${f.due}</span><button class="btn ghost sm" data-done="${f.id}">Done</button></span></div>`}
+function bindNav(el){
+ el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;shell()});
+ el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{tab="patients";selPid=b.dataset.p;shell()});
+ el.querySelectorAll("[data-done]").forEach(b=>b.onclick=()=>{const f=S.follow.find(x=>x.id===b.dataset.done);if(f){f.done=true;log("Follow-up completed",f.id);save();render();toast("Marked done")}});
+}
+function patients(el){
+ if(selPid)return patientDetail(el,selPid);
+ const list=visiblePatients();
+ el.innerHTML=`<div class="row spread"><h2>Patients</h2>${U().role!=="PATIENT"?`<button class="btn" data-go="${U().role==="DOCTOR"?"new-case":"new-patient"}">${U().role==="DOCTOR"?"New case sheet":"Register patient"}</button>`:""}</div>
+ <input id="q" placeholder="Search by name, phone or ABHA number" aria-label="Search patients">
+ <div class="list" id="pl"></div>`;
+ const draw=()=>{const q=$("#q").value.toLowerCase();$("#pl").innerHTML=list.filter(p=>(p.name+p.phone+p.abha+p.opd).toLowerCase().includes(q)).map(p=>`<button class="item" data-p="${p.id}"><span class="t"><b>${esc(p.name)}</b><span class="muted small">${esc(p.opd)} · ${esc(p.phone)} · ${p.age}y ${esc(p.gender)}</span></span><span class="row">${p.abha?`<span class="mono muted">${esc(p.abha)}</span>`:""}${p.abhaStatus==="VERIFIED"?'<span class="chip ok">Verified</span>':'<span class="chip">No ABHA</span>'}</span></button>`).join("")||'<p class="muted">No patients match.</p>';bindNav(el)};
+ $("#q").oninput=draw;draw();bindNav(el);
+}
+function patientDetail(el,id){
+ const p=patOf(id);const cs=S.cases.filter(c=>c.pid===id).sort((a,b)=>b.date.localeCompare(a.date));
+ log("Viewed patient record",p.opd);save();
+ el.innerHTML=`<button class="btn ghost sm" id="back">← All patients</button>
+ <section class="panel grid g2"><div><h2>${esc(p.name)}</h2><p class="muted">${esc(p.opd)} · ${p.age}y ${esc(p.gender)} · ${esc(p.phone)}</p>
+  <p class="small">ABHA: <span class="mono">${esc(p.abha||"not linked")}</span> ${p.abhaStatus==="VERIFIED"?'<span class="chip ok">Verified</span>':""}</p></div>
+  <div class="small"><p><b>Allergies:</b> ${esc(p.allergies||"None recorded")}</p><p><b>Known conditions:</b> ${esc(p.conditions||"None recorded")}</p><p><b>ABDM consent:</b> ${p.consent?"Granted":"Revoked"}</p></div></section>
+ <h3>Case sheets</h3>
+ ${canClinical()?`<div class="list">${cs.map(c=>caseCard(c)).join("")||'<p class="muted">No case sheets yet.</p>'}</div>`:'<div class="alert warn"><b>Clinical notes are hidden for this role.</b>Triage staff can register patients and book follow-ups but cannot read case sheets.</div>'}`;
+ $("#back").onclick=()=>{selPid=null;render()};bindCase(el);
+}
+function caseCard(c){
+ const p=patOf(c.pid),d=USERS[c.doc];
+ return `<article class="panel" style="display:grid;gap:8px"><div class="row spread"><b>${esc(c.dx)}</b><span class="row"><span class="chip acc">${DISC[c.disc]}</span><span class="muted small">${c.date}</span></span></div>
+ <p class="small"><b>Complaint:</b> ${esc(c.cc)}</p><p class="small" style="white-space:pre-line"><b>Prescription:</b>\n${esc(c.rx||"—")}</p>
+ ${c.advice?`<p class="small"><b>Advice:</b> ${esc(c.advice)}</p>`:""}
+ <p class="muted small">${esc(d?d.name:c.doc)} · ${c.id}</p>
+ <div class="row"><button class="btn ghost sm" data-fhir="${c.id}">FHIR bundle</button><button class="btn ghost sm" data-qr="${c.id}">Verification code</button></div><div data-out="${c.id}"></div></article>`;
+}
+function bindCase(el){
+ el.querySelectorAll("[data-fhir]").forEach(b=>b.onclick=()=>{const c=S.cases.find(x=>x.id===b.dataset.fhir);const out=$(`[data-out="${c.id}"]`,el);out.innerHTML=`<pre>${esc(JSON.stringify(fhir(c),null,2))}</pre><button class="btn ghost sm" data-copy>Copy JSON</button>`;out.querySelector("[data-copy]").onclick=()=>copy(JSON.stringify(fhir(c),null,2));log("Exported FHIR",c.id);save()});
+ el.querySelectorAll("[data-qr]").forEach(b=>b.onclick=()=>{const c=S.cases.find(x=>x.id===b.dataset.qr);const pl=payload(c);const out=$(`[data-out="${c.id}"]`,el);out.innerHTML=`<div class="alert ok"><b>Paste this into Verify prescription</b><code>${esc(pl)}</code></div><button class="btn ghost sm" data-copy>Copy</button>`;out.querySelector("[data-copy]").onclick=()=>copy(pl)});
+}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied"),()=>toast("Select the text and copy it manually"))}
+function fhir(c){const p=patOf(c.pid),dx=DX.find(d=>d[1]===c.dx);
+ return{resourceType:"Bundle",type:"collection",entry:[
+  {resource:{resourceType:"Patient",id:p.id,name:[{text:p.name}],gender:p.gender.toLowerCase(),identifier:p.abha?[{system:"https://healthid.abdm.gov.in",value:p.abha}]:[]}},
+  {resource:{resourceType:"Encounter",id:c.id,status:"finished",subject:{reference:"Patient/"+p.id},period:{start:c.date}}},
+  {resource:{resourceType:"Condition",subject:{reference:"Patient/"+p.id},code:{coding:[{system:"urn:ayush:namaste-tm2-sample",code:dx?dx[3]:"unmapped",display:c.dx}]}}},
+  ...c.rx.split("\n").filter(Boolean).map((l,i)=>({resource:{resourceType:"MedicationRequest",id:c.id+"-"+i,status:"active",intent:"order",subject:{reference:"Patient/"+p.id},medicationCodeableConcept:{text:l}}}))]}}
+
+function newPatient(el){
+ el.innerHTML=`<h2>Register patient</h2><form class="panel fields" id="f" autocomplete="off">
+ <label>Full name<input id="n" required></label><label>Phone<input id="ph" inputmode="numeric" maxlength="10" required></label>
+ <label>Age<input id="ag" type="number" min="0" max="120" required></label>
+ <label>Gender<select id="ge"><option>Female</option><option>Male</option><option>Other</option></select></label>
+ <label class="full">ABHA number (14 digits)<span class="row" style="flex-wrap:nowrap"><input id="ab" placeholder="XX-XXXX-XXXX-XXXX" inputmode="numeric"><button type="button" class="btn ghost" id="lk" style="white-space:nowrap">Fetch from ABDM</button></span></label>
+ <div class="full" id="abmsg"></div>
+ <label>Allergies<input id="al" placeholder="e.g. Sulfa drugs, Dust, Guggulu"></label><label>Known conditions<input id="co" placeholder="e.g. Hypertension, Thyroid"></label>
+ <label class="chk full"><input type="checkbox" id="cn" checked> Patient consents to sharing records with ABDM facilities</label>
+ <div class="full"><button class="btn" type="submit">Register patient</button></div></form>`;
+ const ab=$("#ab");let status="NONE";
+ ab.oninput=()=>{ab.value=fmtAbha(ab.value);status="NONE";$("#abmsg").innerHTML=""};
+ $("#lk").onclick=()=>{
+  const v=ab.value;if(!abhaOk(v)){$("#abmsg").innerHTML='<div class="alert bad"><b>Invalid ABHA number</b>Enter all 14 digits.</div>';return}
+  const d=v.replace(/-/g,"");
+  if(d.endsWith("0000")){$("#abmsg").innerHTML='<div class="alert bad"><b>Not found</b>No ABHA profile exists for this number (sandbox rule: numbers ending 0000).</div>';return}
+  const ok=!d.endsWith("9999");status=ok?"VERIFIED":"UNVERIFIED";
+  $("#abmsg").innerHTML=ok?'<div class="alert ok"><b>Profile found, KYC verified</b>ABHA will be marked verified on registration. This is a simulated gateway.</div>':'<div class="alert warn"><b>Profile found, KYC not verified</b>ABHA will be saved as unverified.</div>';
+ };
+ $("#f").onsubmit=(e)=>{e.preventDefault();
+  if(ab.value&&!abhaOk(ab.value)){$("#abmsg").innerHTML='<div class="alert bad"><b>Invalid ABHA number</b>Use 14 digits or leave it blank.</div>';return}
+  if(!/^\d{10}$/.test($("#ph").value)){toast("Phone must be 10 digits");return}
+  S.counter++;const p={id:rid("P"),opd:`OPD-2026-${String(S.counter).padStart(4,"0")}`,name:$("#n").value.trim(),phone:$("#ph").value,age:+$("#ag").value,gender:$("#ge").value,abha:ab.value,abhaStatus:ab.value?status:"NONE",allergies:$("#al").value||"None",conditions:$("#co").value,consent:$("#cn").checked,created:Date.now()};
+  S.patients.unshift(p);log("Registered patient",p.opd);save();tab="patients";selPid=p.id;shell();toast("Registered "+p.opd)};
+}
+
+function newCase(el){
+ const u=U();formDisc=formDisc||u.disc;
+ el.innerHTML=`<h2>New case sheet</h2><form class="panel" style="display:grid;gap:14px" id="f">
+ <div class="fields"><label>Patient<select id="pt">${S.patients.map(p=>`<option value="${p.id}">${esc(p.name)} · ${esc(p.opd)}</option>`).join("")}</select></label>
+ <label>System of medicine<select id="di">${Object.entries(DISC).map(([k,v])=>`<option value="${k}" ${k===formDisc?"selected":""}>${v}</option>`).join("")}</select></label></div>
+ <div class="alert warn small" id="ptinfo"></div>
+ <label>Chief complaint<textarea id="cc" placeholder="Main symptom, onset, severity, duration" required></textarea></label>
+ <div class="sec"><h3>Vitals</h3><div class="fields"><label>BP<input id="bp" placeholder="120/80"></label><label>Pulse (/min)<input id="pu" type="number"></label><label>Weight (kg)<input id="wt" type="number"></label><label>Height (cm)<input id="ht" type="number"></label><label>BMI<input id="bm" readonly></label></div></div>
+ <div class="sec"><h3 id="dh"></h3><div class="fields" id="df"></div></div>
+ <div class="sec"><h3>Diagnosis (NAMASTE / ICD-11 TM2, sample subset)</h3>
+  <input id="dq" placeholder="Search term, e.g. Amlapitta, asthma, joint" aria-label="Search diagnosis codes"><div class="list" id="dr"></div>
+  <label>Selected diagnosis<input id="dx" required placeholder="Pick from results or type"></label></div>
+ <div class="sec"><h3>Prescription</h3>
+  <label>One medicine per line (Name • dose • duration)<textarea id="rx" placeholder="Avipattikar Churna • 3g BD with warm water • 14 days"></textarea></label>
+  <label>Patient's current allopathic medicines<input id="ml" placeholder="e.g. Amlodipine 5mg, Metformin"></label>
+  <div id="al"></div>
+  <label>Diet and lifestyle advice<textarea id="ad"></textarea></label></div>
+ <div class="row"><button class="btn" type="submit">Sign and save case sheet</button><span class="muted small">Saving generates a SHA-256 verification code.</span></div></form>`;
+ const drawFields=()=>{const d=$("#di").value;formDisc=d;$("#dh").textContent=DISC[d]+" assessment";$("#df").innerHTML=(FIELDS[d]).map((f,i)=>`<label>${f[0]}<input data-f="${esc(f[0])}" placeholder="${esc(f[1])}"></label>`).join("");drawDx()};
+ const drawDx=()=>{const q=$("#dq").value.toLowerCase(),d=$("#di").value;$("#dr").innerHTML=DX.filter(x=>x[0]===d&&(x[1]+x[2]).toLowerCase().includes(q)).map(x=>`<button type="button" class="item" data-dx="${esc(x[1])}"><span class="t"><b>${esc(x[1])}</b><span class="muted small">${esc(x[2])}</span></span><span class="mono muted">${x[3]}</span></button>`).join("")||'<p class="muted small">No match in the sample subset. You can type a diagnosis below.</p>';
+  $("#dr").querySelectorAll("[data-dx]").forEach(b=>b.onclick=()=>{$("#dx").value=b.dataset.dx})};
+ const drawAlert=()=>{const p=patOf($("#pt").value);const a=interactions($("#rx").value,p,$("#ml").value);
+  $("#ptinfo").innerHTML=`<b>${esc(p.name)}</b> · Allergies: ${esc(p.allergies||"None")} · Conditions: ${esc(p.conditions||"None")}`;
+  $("#al").innerHTML=a.map(x=>`<div class="alert bad" style="margin-bottom:6px"><b>${sevChip(x.sev)} ${esc(x.pair)}</b>${esc(x.msg)}</div>`).join("")||($("#rx").value?'<div class="alert ok small">No known herb-drug or allergy conflicts found.</div>':"")};
+ const calc=()=>{$("#bm").value=bmi($("#wt").value,$("#ht").value)};
+ $("#di").onchange=drawFields;$("#dq").oninput=drawDx;["#pt","#rx","#ml"].forEach(s=>$(s).addEventListener("input",drawAlert));$("#wt").oninput=$("#ht").oninput=calc;
+ drawFields();drawAlert();
+ $("#f").onsubmit=async(e)=>{e.preventDefault();
+  const fields={};el.querySelectorAll("[data-f]").forEach(i=>{if(i.value)fields[i.dataset.f]=i.value});
+  S.counter++;const c={id:`CS-2026-${String(100+S.counter).padStart(4,"0")}`,pid:$("#pt").value,doc:cur,disc:$("#di").value,cc:$("#cc").value.trim(),dx:$("#dx").value.trim(),rx:$("#rx").value.trim(),
+   vitals:{bp:$("#bp").value,pulse:$("#pu").value,weight:$("#wt").value,height:$("#ht").value},advice:$("#ad").value.trim(),date:day(0),fields,hash:"",status:"PENDING_SYNC"};
+  const warn=interactions(c.rx,patOf(c.pid),$("#ml").value).length;
+  c.hash=await sha(hashSrc(c));S.cases.unshift(c);
+  S.follow.push({id:rid("F"),pid:c.pid,caseId:c.id,due:day(14),goal:"Review response to "+c.dx,done:false});
+  log("Created case sheet"+(warn?` (${warn} safety alert acknowledged)`:""),c.id);save();
+  tab="patients";selPid=c.pid;shell();toast("Saved "+c.id);};
+}
+function follow(el){
+ const open=S.follow.filter(f=>!f.done).sort((a,b)=>a.due.localeCompare(b.due));
+ el.innerHTML=`<h2>Follow-ups</h2><div class="list">${open.map(fuRow).join("")||'<p class="muted">No open follow-ups.</p>'}</div>`;bindNav(el);
+}
+function verify(el){
+ el.innerHTML=`<h2>Verify prescription</h2><form class="panel" style="display:grid;gap:10px" id="f"><label>Scanned QR text or 16-character hash<input id="vp" placeholder="AYUSH-VERIFY|CS-2026-0101|P1|doc_ayu|HASH:…" required></label>
+ <div class="row"><button class="btn" type="submit">Verify</button><button class="btn ghost" type="button" id="ex">Use a sample code</button><button class="btn ghost" type="button" id="tm">Use a tampered code</button></div></form><div id="vr"></div>
+ <p class="muted small">Anyone, including pharmacies, can check a prescription. The result shows a masked patient name only. Camera scanning is available in the Android app.</p>`;
+ $("#ex").onclick=()=>{$("#vp").value=payload(S.cases[S.cases.length>3?3:0])};
+ $("#tm").onclick=()=>{$("#vp").value=payload(S.cases[0]).replace(/HASH:./,"HASH:0")};
+ $("#f").onsubmit=(e)=>{e.preventDefault();
+  const raw=$("#vp").value.trim();const parts=raw.split("|");let c,hs;
+  if(parts[0]==="AYUSH-VERIFY"&&parts.length>=5){c=S.cases.find(x=>x.id===parts[1]);hs=parts[4].replace("HASH:","").toUpperCase()}
+  else if(/^[0-9a-f]{16}$/i.test(raw)){hs=raw.toUpperCase();c=S.cases.find(x=>x.hash.slice(0,16).toUpperCase()===hs)}
+  else{$("#vr").innerHTML='<div class="alert bad"><b>INVALID FORMAT</b>Enter the full QR text or a 16-character hash.</div>';return}
+  log("Verified prescription code",c?c.id:"unknown");save();
+  if(!c){$("#vr").innerHTML='<div class="alert bad"><b>NOT FOUND</b>No prescription in this registry matches the code.</div>';return}
+  const real=c.hash.slice(0,16).toUpperCase();
+  if(real!==hs){$("#vr").innerHTML=`<div class="alert bad"><b>TAMPERED</b>The record ${esc(c.id)} exists, but the code does not match its contents. Do not dispense.</div>`;return}
+  const p=patOf(c.pid),mask=p.name.split(" ").map((w,i)=>i?w[0]+"•••":w).join(" ");
+  $("#vr").innerHTML=`<div class="alert ok"><b>AUTHENTIC</b>Issued by ${esc(USERS[c.doc].name)} (${esc(USERS[c.doc].reg)}) on ${c.date}. Patient: ${esc(mask)}.</div><div class="panel" style="margin-top:10px"><b>Medicines</b><ul>${c.rx.split("\n").filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join("")||"<li>None listed</li>"}</ul></div>`;
+ };
+}
+function analytics(el){
+ const by=(k)=>{const m={};S.cases.forEach(c=>{const v=k(c);m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+ const bars=(rows)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(r=>`<div class="bar-r"><span>${esc(r[0])}</span><span class="tr"><i style="width:${r[1]/mx*100}%"></i></span><em>${r[1]}</em></div>`).join("")}</div>`};
+ log("Viewed national analytics","aggregate");save();
+ el.innerHTML=`<h2>Caseload analytics</h2><p class="muted">Aggregate counts only. No patient names or clinical notes are shown to this role.</p>
+ <div class="grid g3"><div class="panel stat"><b>${S.cases.length}</b><span>Case sheets</span></div><div class="panel stat"><b>${S.patients.length}</b><span>Patients</span></div><div class="panel stat"><b>${S.cases.filter(c=>c.status!=="SYNCED").length}</b><span>Waiting to sync</span></div></div>
+ <div class="grid g2"><section class="panel"><h3>By system of medicine</h3><div style="margin-top:10px">${bars(by(c=>DISC[c.disc]))}</div></section>
+ <section class="panel"><h3>Most recorded diagnoses</h3><div style="margin-top:10px">${bars(by(c=>c.dx).slice(0,6))}</div></section></div>
+ <button class="btn ghost" id="csv" style="justify-self:start">Show CSV</button><div id="co"></div>`;
+ $("#csv").onclick=()=>{const t="discipline,diagnosis,date\n"+S.cases.map(c=>[DISC[c.disc],c.dx,c.date].map(x=>`"${x}"`).join(",")).join("\n");$("#co").innerHTML=`<pre>${esc(t)}</pre><button class="btn ghost sm" id="cc2">Copy CSV</button>`;$("#cc2").onclick=()=>copy(t)};
+}
+function auditView(el){
+ el.innerHTML=`<h2>Audit log</h2><p class="muted">Every view, edit, export and verification is recorded.</p><div class="panel tw"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Resource</th></tr></thead><tbody>${S.audit.map(a=>`<tr><td class="mono">${new Date(a.t).toLocaleString()}</td><td>${esc(a.user)}<br><span class="muted">${a.role}</span></td><td>${esc(a.action)}</td><td class="mono">${esc(a.res)}</td></tr>`).join("")||'<tr><td colspan="4" class="muted">No entries yet. Switch roles or open a patient to create some.</td></tr>'}</tbody></table></div>`;
+}
+function portal(el){
+ const p=patOf(U().patientId),cs=S.cases.filter(c=>c.pid===p.id).sort((a,b)=>b.date.localeCompare(a.date));
+ el.innerHTML=`<h2>Hello, ${esc(p.name.split(" ")[0])}</h2><section class="panel grid g2"><div><b>${esc(p.name)}</b><p class="muted small">${esc(p.opd)} · ABHA <span class="mono">${esc(p.abha)}</span></p></div>
+  <div class="row spread"><span>ABDM consent: <span class="chip ${p.consent?"ok":"bad"}">${p.consent?"Granted":"Revoked"}</span></span><button class="btn ghost sm" id="cs">${p.consent?"Revoke consent":"Grant consent"}</button></div></section>
+ <h3>My case sheets</h3><div class="list">${cs.map(caseCard).join("")}</div>`;
+ $("#cs").onclick=()=>{p.consent=!p.consent;log(p.consent?"Consent granted":"Consent revoked",p.opd);save();render();toast(p.consent?"Consent granted":"Consent revoked")};bindCase(el);
+}
+
+ensureHashes().then(shell);
+})();
+</script>
+
+</body></html>
